@@ -5,6 +5,12 @@ const origin = (u?: string) => { try { return u ? new URL(u.replace(/\{\w+\}/g, 
 const supabase = origin(process.env.NEXT_PUBLIC_SUPABASE_URL);
 const tiles = origin(process.env.NEXT_PUBLIC_MAP_TILES);
 
+// Values starting with NEXT_PUBLIC_ are visible to every visitor, so a secret key there must stop the build.
+for (const name of ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "NEXT_PUBLIC_SUPABASE_ANON_KEY"]) {
+  const v = process.env[name] ?? "";
+  if (v.startsWith("sb_secret_") || Buffer.from(v.split(".")[1] ?? "", "base64url").toString().includes('"service_role"')) throw new Error(`${name} holds a secret key. Use the publishable key, and replace the secret one in Supabase.`);
+}
+
 const csp = [
   "default-src 'self'",
   // Next.js inlines its bootstrap scripts, so 'unsafe-inline' is needed while pages stay static and cacheable.

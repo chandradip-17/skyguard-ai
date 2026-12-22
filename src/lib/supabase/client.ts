@@ -1,8 +1,10 @@
 "use client";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-
-const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+import { createBrowserClient } from "@supabase/ssr";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { cookieOptions, supabaseConfig as c } from "./config";
+import type { Database } from "./database.types";
 
 /** null when Supabase is not configured: the app then runs in guest mode and stores data on the device. */
-export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
+export const supabase: SupabaseClient<Database> | null = c
+  ? createBrowserClient<Database>(c.url, c.key, { cookieOptions: cookieOptions(typeof location !== "undefined" && location.protocol === "https:") })
+  : null;

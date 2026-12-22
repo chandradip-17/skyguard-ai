@@ -72,15 +72,26 @@ The default model, Claude Opus 5.6, needs 30-day data retention on your Anthropi
 
 ### Supabase
 
-1. Create a project at https://supabase.com.
-2. Open the SQL editor and run `supabase/migrations/20261222000000_init.sql`. It creates the tables, row-level security, the photo bucket and realtime.
-3. Copy the project URL and the publishable key into `.env.local`. Never put the secret key in a `NEXT_PUBLIC_` variable.
-4. Under Authentication, set your site URL so that confirmation and password links return to your app.
-5. To make someone a moderator, run this in the SQL editor:
+1. Create a project at https://supabase.com and copy its URL and publishable key into `.env.local`. A legacy anon key works too, as `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Never put a secret or service-role key there: the build refuses to run with one.
+2. Open the SQL editor and run the files in `supabase/migrations` in order of their names. They create the tables, row-level security, the photo bucket and realtime. To repeat them later, run all of them in the same order.
+3. Under Authentication, URL Configuration, set the Site URL to your live address and add `http://localhost:3000/**` and `https://your-domain/**` as redirect URLs. Email links return to `/auth/callback`.
+4. For real users, set up your own SMTP server under Authentication, Emails. The built-in sender is only meant for testing.
+5. Restart the dev server, or rebuild, so the new values are used.
+6. To make someone a moderator, run this in the SQL editor:
 
 ```sql
 update profiles set role = 'moderator' where id = 'their-user-id';
 ```
+
+| Table | Holds | Who can read it |
+| --- | --- | --- |
+| `profiles` | Name, avatar link and role, created on sign-up | The owner |
+| `favorite_locations` | Saved places, one row per place | The owner |
+| `weather_preferences` | Units, language, advice profile, notification choices | The owner |
+| `community_reports` | Hazard reports. The status starts as unverified and only the database or a moderator changes it | Everyone, without the author for guests |
+| `report_confirmations` | Who confirmed which report | The owner |
+
+Sessions are kept in cookies. `src/proxy.ts` renews them, and every page stays open to guests.
 
 ## Deploy to Vercel
 
@@ -132,4 +143,4 @@ flowchart LR
 - Official warnings cover only the feeds above. No result does not mean no warning, and the app says this.
 - Browser notifications work while SKYGUARD is open in a tab. There is no background push.
 - The Hindi, Bengali, Spanish and French texts have not been reviewed by native speakers. Longer explanations stay in English.
-- The Claude, Supabase and OpenWeatherMap connections need your own accounts and have not been exercised against live accounts. The database rules are tested on an in-memory Postgres.
+- The Claude and OpenWeatherMap connections need your own accounts and have not been exercised against live accounts. The database rules are tested on an in-memory Postgres, and the account flow against a local stand-in for Supabase.

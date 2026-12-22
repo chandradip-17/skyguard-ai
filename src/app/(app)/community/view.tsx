@@ -158,7 +158,7 @@ function ReportForm({ place, spot, setSpot, close, done }: { place: Place; spot:
       const lon = coarse(at.lon);
       const area = spot ? (await api<{ results: Place[] }>(`/api/geocode?lat=${lat}&lon=${lon}`).catch(() => null))?.results[0]?.name ?? place.name : place.name;
       const r = { category, description, lat, lon, area: area.slice(0, 80) };
-      if (share) { await shareReport(user.id, r, file && await shrink(file.file, 1280, 0.8)); done(); }
+      if (share) { await shareReport(r, file && await shrink(file.file, 1280, 0.8)); done(); }
       else {
         const before = useStore.getState().reports;
         try { useStore.setState({ reports: [{ ...r, id: crypto.randomUUID(), createdAt: new Date().toISOString(), image: file?.url ?? null, status: "unverified" as const, confirmations: 0, mine: true, origin: "device" as const }, ...before].slice(0, 20) }); }

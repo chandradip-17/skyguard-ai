@@ -47,6 +47,10 @@ export interface State {
   showDemoReports: boolean;
   demoStep: number | null;
   collapsed: boolean;
+  /** The account whose data is on this device, or null for a guest. */
+  account: string | null;
+  /** True while this device has changes the account has not received. */
+  unsynced: boolean;
   set: (p: Partial<State>) => void;
   choose: (p: Place) => void;
   toggleFavorite: (p: Place) => void;
@@ -72,6 +76,8 @@ export const useStore = create<State>()(
       showDemoReports: false,
       demoStep: null,
       collapsed: false,
+      account: null,
+      unsynced: false,
       set: (p) => set(p),
       choose: (place) => set({ place, placeFrom: "user" }),
       toggleFavorite: (p) =>
@@ -80,3 +86,13 @@ export const useStore = create<State>()(
     { name: "skyguard", version: 1 },
   ),
 );
+
+/** True while this tab copies a change made in another tab, which that tab saves to the account itself. */
+export let fromOtherTab = false;
+
+// Each tab saves the whole store, so a tab with an old copy would undo what another tab just changed.
+if (typeof window !== "undefined") {
+  const refresh = () => { fromOtherTab = true; void useStore.persist.rehydrate(); fromOtherTab = false; };
+  window.addEventListener("storage", (e) => { if (e.key === "skyguard" && e.newValue) refresh(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) refresh(); });
+}

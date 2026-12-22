@@ -57,7 +57,7 @@ export function SettingsView() {
           <Services />
           <Panel title="This device">
             <Row label="Guided demo" hint="A 9-step walk through the app"><Button onClick={() => router.push(enterStep(0))}>Start the demo</Button></Row>
-            <Row label="Clear saved data" hint="Removes settings, places, reports and notifications here"><Button onClick={() => { if (!confirm("Clear everything SKYGUARD saved on this device? This cannot be undone.")) return; localStorage.removeItem("skyguard-checklist"); useStore.setState(useStore.getInitialState(), true); clearChat(); router.push("/overview"); }}><Trash2 aria-hidden className="size-4" />Clear</Button></Row>
+            <Row label="Clear saved data" hint="Removes settings, places, reports and notifications here, and signs you out"><Button onClick={() => { if (!confirm("Clear everything SKYGUARD saved on this device? This cannot be undone.")) return; void supabase?.auth.signOut({ scope: "local" }); localStorage.removeItem("skyguard-checklist"); useStore.setState(useStore.getInitialState(), true); clearChat(); router.push("/overview"); }}><Trash2 aria-hidden className="size-4" />Clear</Button></Row>
           </Panel>
         </div>
       </div>
@@ -81,13 +81,21 @@ function Places() {
 function Account() {
   const { user, role, syncError } = useAuth();
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const leave = async () => {
+    setBusy(true); setError("");
+    const failed = (await supabase?.auth.signOut({ scope: "local" }))?.error;
+    if (failed) setError("You could not be signed out. Check your connection and try again.");
+    setBusy(false);
+  };
   return (
     <Panel id="account" title="Account" className="scroll-mt-24">
       {user ? (
         <>
           <p>Signed in as <span className="font-medium">{user.email}</span>{role === "moderator" && ", moderator"}</p>
           <p className={cx("mt-1 text-sm", syncError ? "text-moderate" : "text-ink-3")} role={syncError ? "alert" : undefined}>{syncError ?? "Settings and saved places sync to your account."}</p>
-          <Button className="mt-4" disabled={busy} onClick={async () => { setBusy(true); await supabase?.auth.signOut(); setBusy(false); }}>Sign out</Button>
+          <Button className="mt-4" disabled={busy} onClick={() => void leave()}>Sign out</Button>
+          {error && <p role="alert" className="mt-3 text-sm text-moderate">{error}</p>}
         </>
       ) : (
         <><p className="text-ink-2">You are using SKYGUARD as a guest. {supabase ? "Everything works, and your data stays on this device. An account syncs it and lets you share reports." : "Everything is saved on this device. Accounts are off because no database is connected."}</p>{supabase && <ButtonLink href="/login" variant="primary" className="mt-4">Sign in or create an account</ButtonLink>}</>
